@@ -887,9 +887,25 @@
       <span>• 🙋 <span id="floating-visitantes-count">0</span><span class="counter-word"> visitantes</span></span>
       <strong>• Total <span id="floating-presenca-count">0</span></strong>
     </div>
+    <button class="btn-small-sec" onclick="alterarSenhaAdministrador()">Minha conta</button>
     <button class="btn-small-sec" onclick="sairDoApp()">Sair</button>
   </div>
 
+
+  <dialog id="senha-dialog" style="width:min(90vw,420px);border:1px solid #aaa;border-radius:12px;padding:20px;color:CanvasText;background:Canvas">
+    <form id="senha-form">
+      <h2>Minha conta — Alterar senha</h2>
+      <label for="senha-atual">Senha atual</label>
+      <input id="senha-atual" type="password" required autocomplete="current-password">
+      <label for="senha-nova">Nova senha (mínimo 8 caracteres)</label>
+      <input id="senha-nova" type="password" required minlength="8" autocomplete="new-password">
+      <label for="senha-confirmar">Confirmar nova senha</label>
+      <input id="senha-confirmar" type="password" required autocomplete="new-password">
+      <p id="senha-status" role="status" aria-live="polite"></p>
+      <button id="senha-salvar" class="btn-main" type="submit">Salvar nova senha</button>
+      <button class="btn-small-sec" type="button" onclick="document.getElementById('senha-dialog').close()">Fechar</button>
+    </form>
+  </dialog>
 
   <!-- STATUS DA CONEXÃO DE INTERNET -->
   <div id="net-status" class="net-status-bar online">
@@ -1311,7 +1327,7 @@
       <div id="lista-membros-cadastrados"></div>
 
       <h2 style="margin-top: 30px; color: #b81d24;">⚙️ Configurações de Segurança</h2>
-      <button class="btn-main btn-pdf" style="margin-top: 10px;" onclick="alterarSenhaAdministrador()">🔐 Acesso gerenciado pelo Firebase</button>
+      <button class="btn-main btn-pdf" style="margin-top: 10px;" onclick="alterarSenhaAdministrador()">🔐 Alterar minha senha</button>
     </div>
 
   </div>
@@ -1320,7 +1336,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getDatabase, ref, set, remove, onValue, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyB-slUGWh8PnjW63craYa-BgTvjSoIJm2A",
@@ -1346,6 +1362,13 @@
     window.firebaseAuth = auth;
     window.firebaseSignIn = signInWithEmailAndPassword;
     window.firebaseSignOut = signOut;
+    window.alterarSenhaFirebase = async (atual, nova) => {
+      const user = auth.currentUser;
+      if (!user || !user.email) throw new Error("Sessão inválida.");
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, atual));
+      if (auth.currentUser?.uid !== user.uid) throw new Error("Sessão alterada.");
+      await updatePassword(user, nova);
+    };
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -2046,8 +2069,40 @@
     }
 
     function alterarSenhaAdministrador() {
-      alert("A senha administrativa agora é gerenciada pelo Firebase Authentication.");
+      if (!window.firebaseAuth?.currentUser) return;
+      const dialog = document.getElementById('senha-dialog');
+      if (dialog.open) return;
+      document.getElementById('senha-form').reset();
+      document.getElementById('senha-status').textContent = '';
+      dialog.showModal();
     }
+    document.getElementById('senha-dialog').addEventListener('close', () => {
+      document.getElementById('senha-form').reset();
+    });
+    document.getElementById('senha-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const atual = document.getElementById('senha-atual').value;
+      const nova = document.getElementById('senha-nova').value;
+      const confirmar = document.getElementById('senha-confirmar').value;
+      const status = document.getElementById('senha-status');
+      const btn = document.getElementById('senha-salvar');
+      if (btn.disabled) return;
+      if (nova.length < 8 || nova !== confirmar || nova === atual) {
+        status.textContent = 'Use uma senha diferente da atual, com pelo menos 8 caracteres, e confirme corretamente.';
+        return;
+      }
+      btn.disabled = true;
+      status.textContent = 'Verificando...';
+      try {
+        await window.alterarSenhaFirebase(atual, nova);
+        event.target.reset();
+        status.textContent = 'Senha alterada com sucesso.';
+      } catch (e) {
+        status.textContent = ['auth/wrong-password','auth/invalid-credential','auth/invalid-login-credentials'].includes(e.code)
+          ? 'Senha atual incorreta.' : e.code === 'auth/weak-password'
+          ? 'A nova senha não atende aos requisitos.' : 'Não foi possível alterar a senha. Confira a conexão e tente novamente.';
+      } finally { btn.disabled = false; }
+    });
 
     function alternarFiltroMembro() {
       const tipo = document.getElementById('filtro-tipo-relatorio').value;
