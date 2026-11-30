@@ -1,6 +1,6 @@
 {
-  "name": "Frequência ICM PINHOS",
-  "short_name": "ICM PINHOS",
+  "name": "Frequência ICM",
+  "short_name": "Frequência ICM",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -8,15 +8,9 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "icm.jpg",
-      "sizes": "192x192",
-      "type": "image/jpeg",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "icm.jpg",
+      "src": "frequencia-icon.png",
       "sizes": "512x512",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

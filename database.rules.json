@@ -1,8 +1,8 @@
 {
   "rules": {
     "registros_louvor": {
-      ".read": "auth != null && auth.token.email == 'icmpinhos@gmail.com'",
-      ".write": "auth != null && auth.token.email == 'icmpinhos@gmail.com'",
+      ".read": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos'",
+      ".write": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && (auth.token.email == 'icmpinhos@gmail.com' || root.child('acessos').child(auth.uid).child('perfil').val() == 'admin' || !root.child('roles_louvor').child(auth.uid).exists() || root.child('roles_louvor').child(auth.uid).val() == 'responsavel')",
       "$data": {
         "$pessoa": {
           ".validate": "!newData.exists() || (newData.hasChildren(['nome','status']) && newData.child('nome').isString() && newData.child('nome').val().length > 0 && newData.child('nome').val().length <= 120 && (newData.child('status').val() == 'presente' || newData.child('status').val() == 'atrasado' || newData.child('status').val() == 'ausente'))"
@@ -10,38 +10,150 @@
       }
     },
     "membros_louvor": {
-      ".read": "auth != null && auth.token.email == 'icmpinhos@gmail.com'",
-      ".write": "auth != null && auth.token.email == 'icmpinhos@gmail.com'",
+      ".read": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos'",
+      ".write": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && (auth.token.email == 'icmpinhos@gmail.com' || root.child('acessos').child(auth.uid).child('perfil').val() == 'admin')",
       "$membro": {
         ".validate": "!newData.exists() || (newData.hasChild('nome') && newData.child('nome').isString() && newData.child('nome').val().length > 0 && newData.child('nome').val().length <= 120)"
       }
     },
     "cultos_app": {
       "membros": {
-        ".read": "auth != null",
-        ".write": "auth != null && auth.token.email == 'icmpinhos@gmail.com'"
+        ".read": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && (root.child('acessos').child(auth.uid).child('perfil').val() == 'admin' || root.child('acessos').child(auth.uid).child('perfil').val() == 'membro')",
+        ".write": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'"
       },
       "atual": {
-        ".read": "auth != null",
-        ".write": "auth != null"
+        ".read": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && (root.child('acessos').child(auth.uid).child('perfil').val() == 'admin' || root.child('acessos').child(auth.uid).child('perfil').val() == 'membro')",
+        ".write": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && (root.child('acessos').child(auth.uid).child('perfil').val() == 'admin' || root.child('acessos').child(auth.uid).child('perfil').val() == 'membro')"
       },
       "registros": {
-        ".read": "auth != null && auth.token.email == 'icmpinhos@gmail.com'",
-        ".write": "auth != null && auth.token.email == 'icmpinhos@gmail.com'"
+        ".read": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'",
+        ".write": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'"
       },
       "pendentes": {
-        ".read": "auth != null && auth.token.email == 'icmpinhos@gmail.com'",
+        ".read": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'",
         "$cultoId": {
-          ".write": "auth != null && (auth.token.email == 'icmpinhos@gmail.com' || newData.exists())"
+          ".write": "(auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin') || (auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && (root.child('acessos').child(auth.uid).child('perfil').val() == 'admin' || root.child('acessos').child(auth.uid).child('perfil').val() == 'membro') && newData.exists())"
         }
       },
       "config": {
-        ".read": "auth != null && auth.token.email == 'icmpinhos@gmail.com'",
-        ".write": "auth != null && auth.token.email == 'icmpinhos@gmail.com'"
+        ".read": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'",
+        ".write": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'"
       },
       "$other": {
         ".read": false,
         ".write": false
+      }
+    },
+    "superAdmins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid"
+      }
+    },
+    "acessos": {
+      "$uid": {
+        ".read": "(auth != null && auth.uid == $uid) || (auth != null && root.child('superAdmins').child(auth.uid).val() == true)",
+        ".write": "auth != null && root.child('superAdmins').child(auth.uid).val() == true && newData.exists() && (!data.exists() || data.child('igreja').val() == newData.child('igreja').val())",
+        ".validate": "newData.hasChildren(['igreja', 'perfil']) && newData.parent().parent().child('igrejas').child(newData.child('igreja').val()).child('config').exists()",
+        "igreja": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9][a-z0-9-]{1,39}$/)"
+        },
+        "perfil": {
+          ".validate": "newData.val() == 'admin' || newData.val() == 'membro'"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "igrejas": {
+      "$igreja": {
+        "config": {
+          ".read": "(auth != null && root.child('superAdmins').child(auth.uid).val() == true) || (auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja)",
+          ".write": "auth != null && root.child('superAdmins').child(auth.uid).val() == true && $igreja != 'pinhos' && !data.exists() && newData.exists()",
+          ".validate": "$igreja.matches(/^[a-z0-9][a-z0-9-]{1,39}$/) && newData.hasChild('nome')",
+          "nome": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "dados": {
+          "registros_louvor": {
+            ".read": "auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'",
+            ".write": "auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'",
+            "$data": {
+              "$pessoa": {
+                ".validate": "!newData.exists() || (newData.hasChildren(['nome','status']) && newData.child('nome').isString() && newData.child('nome').val().length > 0 && newData.child('nome').val().length <= 120 && (newData.child('status').val() == 'presente' || newData.child('status').val() == 'atrasado' || newData.child('status').val() == 'ausente'))"
+              }
+            }
+          },
+          "membros_louvor": {
+            ".read": "auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'",
+            ".write": "auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'",
+            "$membro": {
+              ".validate": "!newData.exists() || (newData.hasChild('nome') && newData.child('nome').isString() && newData.child('nome').val().length > 0 && newData.child('nome').val().length <= 120)"
+            }
+          },
+          "cultos_app": {
+            "membros": {
+              ".read": "auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && (root.child('acessos').child(auth.uid).child('perfil').val() == 'admin' || root.child('acessos').child(auth.uid).child('perfil').val() == 'membro')",
+              ".write": "auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'"
+            },
+            "atual": {
+              ".read": "auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && (root.child('acessos').child(auth.uid).child('perfil').val() == 'admin' || root.child('acessos').child(auth.uid).child('perfil').val() == 'membro')",
+              ".write": "auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && (root.child('acessos').child(auth.uid).child('perfil').val() == 'admin' || root.child('acessos').child(auth.uid).child('perfil').val() == 'membro')"
+            },
+            "registros": {
+              ".read": "auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'",
+              ".write": "auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'"
+            },
+            "pendentes": {
+              ".read": "auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'",
+              "$cultoId": {
+                ".write": "(auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin') || (auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && (root.child('acessos').child(auth.uid).child('perfil').val() == 'admin' || root.child('acessos').child(auth.uid).child('perfil').val() == 'membro') && newData.exists())"
+              }
+            },
+            "config": {
+              ".read": "auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'",
+              ".write": "auth != null && $igreja != 'pinhos' && root.child('acessos').child(auth.uid).child('igreja').val() == $igreja && root.child('acessos').child(auth.uid).child('perfil').val() == 'admin'"
+            },
+            "$other": {
+              ".read": false,
+              ".write": false
+            }
+          }
+        }
+      }
+    },
+    "diretorioIgrejas": {
+      ".read": "auth != null && root.child('superAdmins').child(auth.uid).val() == true",
+      "$igreja": {
+        ".write": "auth != null && root.child('superAdmins').child(auth.uid).val() == true && $igreja != 'pinhos' && !data.exists() && newData.exists()",
+        ".validate": "$igreja.matches(/^[a-z0-9][a-z0-9-]{1,39}$/) && newData.isString() && newData.val() == newData.parent().parent().child('igrejas').child($igreja).child('config').child('nome').val()"
+      }
+    },
+    "perfis_louvor": {
+      ".read": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && (auth.token.email == 'icmpinhos@gmail.com' || root.child('acessos').child(auth.uid).child('perfil').val() == 'admin')",
+      "$uid": {
+        ".read": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && auth.uid == $uid",
+        ".write": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && (auth.uid == $uid || auth.token.email == 'icmpinhos@gmail.com')",
+        ".validate": "newData.child('email').isString() && (auth.token.email == 'icmpinhos@gmail.com' || newData.child('email').val() == auth.token.email)"
+      }
+    },
+    "roles_louvor": {
+      ".read": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && (auth.token.email == 'icmpinhos@gmail.com' || root.child('acessos').child(auth.uid).child('perfil').val() == 'admin')",
+      "$uid": {
+        ".read": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && auth.uid == $uid",
+        ".write": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && (auth.token.email == 'icmpinhos@gmail.com' || root.child('acessos').child(auth.uid).child('perfil').val() == 'admin')",
+        ".validate": "newData.val() == 'responsavel' || newData.val() == 'visualizacao'"
+      }
+    },
+    "auditoria_louvor": {
+      ".read": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && (auth.token.email == 'icmpinhos@gmail.com' || root.child('acessos').child(auth.uid).child('perfil').val() == 'admin')",
+      "$id": {
+        ".write": "auth != null && root.child('acessos').child(auth.uid).child('igreja').val() == 'pinhos' && !data.exists() && newData.child('uid').val() == auth.uid",
+        ".validate": "newData.hasChildren(['uid','email','acao','detalhe','quando'])"
       }
     }
   }

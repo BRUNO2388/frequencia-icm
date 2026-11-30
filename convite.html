@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#2f6b57">
   <meta name="robots" content="noindex,nofollow">
-  <meta property="og:title" content="Convite para o culto — ICM Pinhos">
+  <meta property="og:title" content="Convite para o culto">
   <meta property="og:description" content="Acompanhe a contagem regressiva e venha cultuar conosco.">
-  <meta property="og:image" content="https://bruno2388.github.io/frequencia-icm/icm.jpg">
-  <title>Convite para o culto — ICM Pinhos</title>
+  <meta property="og:image" content="https://bruno2388.github.io/frequencia-icm/frequencia-icon.png">
+  <title>Convite para o culto</title>
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -114,10 +114,10 @@
 <body>
   <main class="invite-shell">
     <section class="invite-card" id="invite-card">
-      <div class="logo-wrap"><img src="icm.jpg" alt="ICM Pinhos"></div>
+      <div class="logo-wrap"><img id="invite-logo" src="frequencia-icon.png" alt=""></div>
       <span class="eyebrow">🙏 Convite especial</span>
       <h1 id="invite-title">Venha cultuar conosco</h1>
-      <p class="church">Igreja Cristã Maranata — ICM Pinhos</p>
+      <p class="church" id="invite-church"></p>
 
       <div id="invite-invalid" class="invalid">Este link de convite não contém uma programação válida.</div>
 
@@ -144,7 +144,7 @@
         <button class="share-btn" type="button" onclick="compartilharConvite()">💬 Compartilhar este convite</button>
       </div>
     </section>
-    <div class="footer">ICM Pinhos • Frequência de Cultos</div>
+    <div class="footer">Frequência de Cultos</div>
   </main>
 
   <script>
@@ -172,6 +172,10 @@
         return null;
       }
 
+      const nomeIgreja = new URLSearchParams(location.search).get('igreja')?.trim().slice(0, 100);
+      const igreja = nomeIgreja || 'ICM Pinhos';
+      if (!nomeIgreja) document.getElementById('invite-logo').src = 'icm.jpg';
+      document.getElementById('invite-church').textContent = igreja;
       const evento = programacao(data, tipo);
       const invalid = document.getElementById('invite-invalid');
       const content = document.getElementById('invite-content');
@@ -190,7 +194,7 @@
       document.getElementById('event-name').textContent = evento.nome;
       document.getElementById('event-date').textContent = `${dataFormatada} • ${evento.hora}`;
       document.getElementById('invite-message').textContent = FRASES[fraseId];
-      document.title = `${evento.nome} — ICM Pinhos`;
+      document.title = `${evento.nome} — ${igreja}`;
 
       function atualizarContagem() {
         const agora = new Date();
@@ -229,10 +233,10 @@
       }
 
       window.compartilharConvite = async function compartilharConvite() {
-        const texto = `🙏 ICM Pinhos\n${evento.nome} — ${dataFormatada} às ${evento.hora}\n${FRASES[fraseId]}\n\n${window.location.href}`;
+        const texto = `🙏 ${igreja}\n${evento.nome} — ${dataFormatada} às ${evento.hora}\n${FRASES[fraseId]}\n\n${window.location.href}`;
         if (navigator.share) {
           try {
-            await navigator.share({ title: 'Convite — ICM Pinhos', text: texto });
+            await navigator.share({ title: `Convite — ${igreja}`, text: texto });
             return;
           } catch (e) {
             if (e && e.name === 'AbortError') return;

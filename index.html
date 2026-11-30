@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Frequência de Cultos - ICM PINHOS</title>
+  <title>Frequência de Cultos - Frequência ICM</title>
 
   <!-- CONFIGURAÇÕES DE PWA / TELA CHEIA -->
   <meta name="theme-color" content="#2f6b57">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="ICM PINHOS">
-  <meta name="application-name" content="ICM PINHOS">
+  <meta name="apple-mobile-web-app-title" content="Frequência ICM">
+  <meta name="application-name" content="Frequência ICM">
 
   <!-- ÍCONE DO APP EM SVG -->
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/jpeg" href="icm.jpg">
-  <link rel="apple-touch-icon" href="icm.jpg">
+  <link rel="icon" type="image/png" href="frequencia-icon.png">
+  <link rel="apple-touch-icon" href="frequencia-icon.png">
   
   <!-- BIBLIOTECAS DE CAPTURA E PDF -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -892,6 +892,35 @@
   </div>
 
 
+  <dialog id="super-admin" style="width:min(94vw,640px);max-height:90vh;border-radius:12px;padding:20px;color:CanvasText;background:Canvas" oncancel="event.preventDefault()">
+    <h1>Super Admin</h1>
+    <h2>Igrejas cadastradas</h2>
+    <ul id="super-igrejas"></ul>
+    <form id="form-igreja">
+      <h2>Cadastrar igreja</h2>
+      <label for="igreja-nome">Nome da igreja</label>
+      <input id="igreja-nome" name="nome" required maxlength="100">
+      <label for="igreja-id">Identificador (letras minúsculas, números ou hífen)</label>
+      <input id="igreja-id" name="igreja" required minlength="2" maxlength="40" pattern="[a-z0-9][a-z0-9\-]{1,39}">
+      <label for="igreja-admin">UID do administrador no Firebase Authentication</label>
+      <input id="igreja-admin" name="uid" required maxlength="128" autocomplete="off">
+      <button class="btn-main" type="submit">Cadastrar igreja</button>
+    </form>
+    <form id="form-acesso">
+      <h2>Vincular usuário</h2>
+      <label for="acesso-igreja">Igreja</label>
+      <select id="acesso-igreja" name="igreja" required></select>
+      <label for="acesso-uid">UID no Firebase Authentication</label>
+      <input id="acesso-uid" name="uid" required maxlength="128" autocomplete="off">
+      <label for="acesso-perfil">Perfil</label>
+      <select id="acesso-perfil" name="perfil"><option value="membro">Membro</option><option value="admin">Administrador</option></select>
+      <button class="btn-main" type="submit">Salvar acesso</button>
+    </form>
+    <p id="super-status" role="status" aria-live="polite"></p>
+    <button class="btn-small-sec" type="button" onclick="alterarSenhaAdministrador()">Minha conta</button>
+    <button class="btn-small-sec" type="button" onclick="sairDoApp()">Sair</button>
+  </dialog>
+
   <dialog id="senha-dialog" style="width:min(90vw,420px);border:1px solid #aaa;border-radius:12px;padding:20px;color:CanvasText;background:Canvas">
     <form id="senha-form">
       <h2>Minha conta — Alterar senha</h2>
@@ -913,7 +942,7 @@
     <span id="net-status-text">Conectado (Sincronizado com o Firebase)</span>
   </div>
 
-  <div class="container">
+  <div class="container" id="conteudo-igreja" hidden>
     
     <!-- BOTÃO MODO ESCURO / CLARO -->
     <button class="theme-toggle-btn no-print" onclick="alternarTema()">
@@ -923,7 +952,7 @@
     <!-- CABEÇALHO COM LOGO -->
     <div class="logo-box">
       <div class="logo-img-container">
-        <img src="icm.jpg" alt="ICM-Pinhos">
+        <img id="logo-igreja" src="frequencia-icon.png" alt="">
       </div>
       <div><span class="tag-frequencia">Frequência</span></div>
     </div>
@@ -941,7 +970,7 @@
     <!-- PAINEL INICIAL -->
     <div id="tab-painel" class="tab-content active no-print">
       <div class="dashboard-hero">
-        <small>FREQUÊNCIA ICM PINHOS</small>
+        <small data-nome-igreja>Frequência ICM</small>
         <h3 id="dash-culto-titulo">Culto de hoje</h3>
         <div id="dash-culto-data" style="font-size:.82rem; opacity:.9;"></div>
         <div id="dash-status" class="dashboard-status">⏳ Aguardando dados</div>
@@ -1113,7 +1142,7 @@
         <div style="text-align:center; border-bottom: 2px solid #b81d24; padding-bottom: 10px; margin-bottom: 15px;">
           <div style="font-family:'Caveat', cursive; font-size:2rem; color:#b81d24; line-height:0.8;">im</div>
           <div style="font-family:'Playfair Display', serif; font-style:italic; color:#b81d24; font-size:1.1rem; font-weight:bold;">
-            Frequência de Cultos — ICM PINHOS
+            Frequência de Cultos — <span data-nome-igreja>Frequência ICM</span>
           </div>
         </div>
 
@@ -1277,7 +1306,7 @@
         <div style="text-align:center; border-bottom: 2px solid #b81d24; padding-bottom: 10px; margin-bottom: 15px;">
           <div style="font-family:'Caveat', cursive; font-size:2rem; color:#b81d24; line-height:0.8;">im</div>
           <div style="font-family:'Playfair Display', serif; font-style:italic; color:#b81d24; font-size:1.1rem; font-weight:bold;">
-            Relatório Mensal de Frequência — ICM PINHOS
+            Relatório Mensal de Frequência — <span data-nome-igreja>Frequência ICM</span>
           </div>
         </div>
 
@@ -1335,7 +1364,7 @@
   <!-- CONEXÃO FIREBASE E SUPORTE OFFLINE -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getDatabase, ref, set, remove, onValue, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+    import { getDatabase, ref, set, remove, onValue, get, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
     const firebaseConfig = {
@@ -1354,7 +1383,18 @@
     const auth = getAuth(app);
 
     window.db = db;
-    window.dbRef = ref;
+    let sessao = null;
+    let observarAcesso = null;
+
+    function igrejaRef(database, caminho, acesso = sessao) {
+      if (caminho === '.info/serverTimeOffset') return ref(database, caminho);
+      if (!acesso?.igreja) throw new Error('Sessão sem igreja.');
+      const prefixo = acesso.igreja === 'pinhos' ? '' : `igrejas/${acesso.igreja}/dados/`;
+      return ref(database, prefixo + caminho);
+    }
+
+    window.dbRef = igrejaRef;
+    window.obterSessaoIgreja = () => sessao;
     window.dbSet = set;
     window.dbRemove = remove;
     window.dbOnValue = onValue;
@@ -1375,7 +1415,7 @@
     }
 
     let localDB;
-    const request = indexedDB.open("ICMPinhosOfflineDB", 1);
+    const request = indexedDB.open("FrequenciaOfflineDB", 1);
     request.onupgradeneeded = (e) => {
       localDB = e.target.result;
       if (!localDB.objectStoreNames.contains("appData")) localDB.createObjectStore("appData", { keyPath: "id" });
@@ -1389,7 +1429,7 @@
     };
 
     function cacheIdAtual() {
-      return window.isAdmin ? "cultos_app_admin" : "cultos_app_member";
+      return `${sessao.uid}/${sessao.igreja}/${sessao.perfil}`;
     }
 
     window.salvarDadosLocais = function(dados) {
@@ -1398,18 +1438,13 @@
       tx.objectStore("appData").put({ id: cacheIdAtual(), content: dados });
     };
 
-    function limparCacheAdminLocal() {
-      if (!localDB) return;
-      const tx = localDB.transaction("appData", "readwrite");
-      tx.objectStore("appData").delete("cultos_app_admin");
-    }
-
     function carregarDadosLocais() {
       if (!localDB || !window.usuarioAtual) return;
       const tx = localDB.transaction("appData", "readonly");
+      const acesso = sessao;
       const req = tx.objectStore("appData").get(cacheIdAtual());
       req.onsuccess = () => {
-        if (req.result && req.result.content) {
+        if (sessao === acesso && req.result?.content) {
           const data = req.result.content;
           window.membrosCadastrados = data.membros || {};
           window.registrosCultos = data.registros || {};
@@ -1421,21 +1456,24 @@
       };
     }
 
-    window.adicionarFilaSincronizacao = function(caminho, acao, valor) {
-      if (!localDB) return;
+    window.adicionarFilaSincronizacao = function(caminho, acao, valor, acesso = sessao) {
+      if (!localDB || !acesso?.igreja) return;
       const tx = localDB.transaction("syncQueue", "readwrite");
       tx.objectStore("syncQueue").add({
         caminho,
         acao,
         valor,
         timestamp: Date.now(),
-        origem: window.isAdmin ? 'admin' : 'membro'
+        uid: acesso.uid,
+        igreja: acesso.igreja,
+        origem: acesso.perfil
       });
       atualizarStatusConexaoUI();
     };
 
     window.processarFilaSincronizacao = function() {
       if (!localDB || !navigator.onLine || !window.usuarioAtual || window.processandoFila) return;
+      const acesso = sessao;
       window.processandoFila = true;
       const tx = localDB.transaction("syncQueue", "readonly");
       const store = tx.objectStore("syncQueue");
@@ -1450,6 +1488,8 @@
           for (let i = 0; i < itens.length; i++) {
             const item = itens[i];
             const chave = chaves[i];
+            if (acesso !== sessao) break;
+            if (item.uid !== acesso.uid || item.igreja !== acesso.igreja || item.origem !== acesso.perfil) continue;
 
             // Nunca reaplica o espelho de uma sessão anterior: ele é somente tempo real.
             if (item.caminho === 'cultos_app/atual' || item.caminho.startsWith('cultos_app/atual/')) {
@@ -1483,8 +1523,8 @@
               }
             }
             try {
-              if (item.acao === 'SET') await set(ref(db, caminhoEfetivo), item.valor);
-              else if (item.acao === 'REMOVE') await remove(ref(db, caminhoEfetivo));
+              if (item.acao === 'SET') await set(igrejaRef(db, caminhoEfetivo, acesso), item.valor);
+              else if (item.acao === 'REMOVE') await remove(igrejaRef(db, caminhoEfetivo, acesso));
               const txDelete = localDB.transaction("syncQueue", "readwrite");
               txDelete.objectStore("syncQueue").delete(chave);
             } catch (erro) {
@@ -1558,14 +1598,15 @@
       };
 
       window.cultoAtual = espelho;
-      set(ref(db, 'cultos_app/atual'), espelho)
+      set(igrejaRef(db, 'cultos_app/atual'), espelho)
         .catch((erro) => console.warn('Não foi possível atualizar o espelho do culto atual.', erro));
     };
 
     function iniciarSincronizacaoFirebase() {
       if (unsubMembros || unsubAtual || unsubRegistros) return;
+      const acesso = sessao;
 
-      unsubMembros = onValue(ref(db, 'cultos_app/membros'), (snapshot) => {
+      unsubMembros = onValue(igrejaRef(db, 'cultos_app/membros'), (snapshot) => {
         window.membrosCadastrados = snapshot.val() || {};
         renderizarListaMembrosCadastrados();
         atualizarSelectMembrosFiltro();
@@ -1574,7 +1615,7 @@
       });
 
       if (window.isAdmin) {
-        unsubRegistros = onValue(ref(db, 'cultos_app/registros'), (snapshot) => {
+        unsubRegistros = onValue(igrejaRef(db, 'cultos_app/registros'), (snapshot) => {
           window.registrosCultos = snapshot.val() || {};
 
           // Publica sempre o culto selecionado de hoje, mesmo quando ainda não
@@ -1589,30 +1630,33 @@
 
         // Membro grava alterações parciais em "pendentes". O Admin mescla essas
         // alterações no registro oficial, inclusive quando o culto já existe.
-        unsubPendentes = onValue(ref(db, 'cultos_app/pendentes'), async (snapshot) => {
+        unsubPendentes = onValue(igrejaRef(db, 'cultos_app/pendentes'), async (snapshot) => {
           const pendentes = snapshot.val() || {};
           for (const [chaveCulto, registroPendente] of Object.entries(pendentes)) {
             try {
-              const destino = ref(db, `cultos_app/registros/${chaveCulto}`);
+              if (acesso !== sessao) return;
+              const destino = igrejaRef(db, `cultos_app/registros/${chaveCulto}`, acesso);
               const existente = await get(destino);
+              if (acesso !== sessao) return;
               const registroOficial = existente.exists() ? (existente.val() || {}) : {};
 
               // Não permite que uma pendência antiga altere culto já finalizado.
               if (registroOficial.finalizado) {
-                await remove(ref(db, `cultos_app/pendentes/${chaveCulto}`));
+                await remove(igrejaRef(db, `cultos_app/pendentes/${chaveCulto}`, acesso));
                 continue;
               }
 
               const consolidado = mesclarRegistroPendente(registroOficial, registroPendente);
               await set(destino, consolidado);
-              await remove(ref(db, `cultos_app/pendentes/${chaveCulto}`));
+              if (acesso !== sessao) return;
+              await remove(igrejaRef(db, `cultos_app/pendentes/${chaveCulto}`, acesso));
             } catch (erro) {
               console.warn('Não foi possível consolidar o culto pendente.', chaveCulto, erro);
             }
           }
         });
       } else {
-        unsubAtual = onValue(ref(db, 'cultos_app/atual'), (snapshot) => {
+        unsubAtual = onValue(igrejaRef(db, 'cultos_app/atual'), (snapshot) => {
           const atual = snapshot.val() || {};
           const hojeMembro = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
           const espelhoValido = !!(
@@ -1643,52 +1687,182 @@
       }
     }
 
-    onAuthStateChanged(auth, (user) => {
-      const eraAdmin = !!window.isAdmin;
-      window.usuarioAtual = user || null;
-      window.isAdmin = !!user && (user.email || '').toLowerCase() === 'icmpinhos@gmail.com';
-      const overlay = document.getElementById('auth-overlay');
-      const bar = document.getElementById('user-bar');
-      const inputDataCulto = document.getElementById('culto-data');
-      if (user) {
-        overlay.style.display = 'none';
-        bar.style.display = 'flex';
-        document.getElementById('user-info').textContent = window.isAdmin ? '👑 Administrador' : '👤 Membro';
-        document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('admin-visible', window.isAdmin));
-        if (!window.isAdmin) {
-          inputDataCulto.value = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
-          inputDataCulto.disabled = true;
-          inputDataCulto.title = 'Membros registram apenas o culto do dia atual.';
-        } else {
-          inputDataCulto.disabled = false;
-          inputDataCulto.title = '';
+    const overlay = document.getElementById('auth-overlay');
+    const bar = document.getElementById('user-bar');
+    const conteudoIgreja = document.getElementById('conteudo-igreja');
+    const inputDataCulto = document.getElementById('culto-data');
+    const erroLogin = document.getElementById('login-erro');
+    const painelSuper = document.getElementById('super-admin');
+    const formIgreja = document.getElementById('form-igreja');
+    const formAcesso = document.getElementById('form-acesso');
+    const statusSuper = document.getElementById('super-status');
+    let observarIgrejas = null;
+    let versaoLogin = 0;
+    let versaoAcesso = 0;
+
+    function encerrarAcesso() {
+      pararSincronizacaoFirebase();
+      window.pararGrupoLouvorAdmin?.();
+      observarIgrejas?.();
+      observarIgrejas = null;
+      sessao = null;
+      window.usuarioAtual = null;
+      window.isAdmin = false;
+      window.membrosCadastrados = {};
+      window.registrosCultos = {};
+      window.cultoAtual = {};
+      window.nomeIgreja = 'Frequência ICM';
+      document.getElementById('logo-igreja').src = 'frequencia-icon.png';
+      document.querySelectorAll('[data-nome-igreja]').forEach(el => { el.textContent = window.nomeIgreja; });
+      document.title = 'Frequência de Cultos';
+      document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('admin-visible'));
+      document.getElementById('senha-dialog').close();
+      if (painelSuper.open) painelSuper.close();
+      overlay.style.display = 'flex';
+      bar.style.display = 'none';
+      conteudoIgreja.hidden = true;
+      inputDataCulto.disabled = false;
+    }
+
+    function abrirPainelSuper() {
+      statusSuper.textContent = '';
+      formIgreja.reset();
+      formAcesso.reset();
+      painelSuper.showModal();
+      observarIgrejas = onValue(ref(db, 'diretorioIgrejas'), snapshot => {
+        const lista = document.getElementById('super-igrejas');
+        const seletor = document.getElementById('acesso-igreja');
+        const igrejaSelecionada = seletor.value;
+        lista.replaceChildren();
+        seletor.replaceChildren(new Option('Selecione a igreja', ''));
+        for (const [id, nome] of Object.entries(snapshot.val() || {})) {
+          const item = document.createElement('li');
+          item.textContent = `${nome} (${id})`;
+          lista.append(item);
+          seletor.append(new Option(item.textContent, id));
         }
-        window.registrosCultos = {};
-        window.cultoAtual = {};
-        if (window.isAdmin || !navigator.onLine) {
-          carregarDadosLocais();
-        } else if (localDB) {
-          // Online, o Membro começa limpo e aguarda o espelho atual do servidor.
-          // Evita mostrar presenças de um culto anterior salvas no IndexedDB.
-          const txCacheMembro = localDB.transaction("appData", "readwrite");
-          txCacheMembro.objectStore("appData").delete("cultos_app_member");
+        seletor.value = igrejaSelecionada;
+      }, () => { statusSuper.textContent = 'Não foi possível carregar as igrejas.'; });
+    }
+
+    function uidValido(uid) {
+      return /^[A-Za-z0-9_-]{1,128}$/.test(uid);
+    }
+
+    function salvarPeloSuperAdmin(form, operacao) {
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!sessao?.superAdmin) return;
+        const acesso = sessao;
+        const botao = form.querySelector('button[type="submit"]');
+        if (botao.disabled) return;
+        botao.disabled = true;
+        statusSuper.textContent = 'Salvando…';
+        try {
+          await operacao(new FormData(form));
+          if (sessao !== acesso) return;
+          form.reset();
+          statusSuper.textContent = 'Cadastro salvo.';
+        } catch (erro) {
+          if (sessao === acesso) {
+            statusSuper.textContent = erro.code === 'PERMISSION_DENIED'
+              ? 'Cadastro recusado. Confira se a igreja ou o UID já possui vínculo.'
+              : erro.message;
+          }
+        } finally {
+          botao.disabled = false;
         }
-        iniciarSincronizacaoFirebase();
-        if (window.isAdmin) window.iniciarGrupoLouvorAdmin?.();
-        else window.pararGrupoLouvorAdmin?.();
-        window.processarFilaSincronizacao();
-        alternarAba('painel');
-      } else {
-        if (eraAdmin) limparCacheAdminLocal();
-        overlay.style.display = 'flex';
-        bar.style.display = 'none';
-        inputDataCulto.disabled = false;
-        document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('admin-visible'));
-        window.pararGrupoLouvorAdmin?.();
-        pararSincronizacaoFirebase();
-        window.membrosCadastrados = {};
-        window.registrosCultos = {};
-        window.cultoAtual = {};
+      });
+    }
+
+    salvarPeloSuperAdmin(formIgreja, async campos => {
+      const nome = campos.get('nome').trim();
+      const igreja = campos.get('igreja').trim().toLowerCase();
+      const uid = campos.get('uid').trim();
+      if (!nome || !/^[a-z0-9][a-z0-9-]{1,39}$/.test(igreja) || igreja === 'pinhos' || !uidValido(uid)) {
+        throw new Error('Confira o nome, o identificador da igreja e o UID do administrador.');
+      }
+      await update(ref(db), {
+        [`igrejas/${igreja}/config`]: { nome },
+        [`diretorioIgrejas/${igreja}`]: nome,
+        [`acessos/${uid}`]: { igreja, perfil: 'admin' }
+      });
+    });
+
+    salvarPeloSuperAdmin(formAcesso, async campos => {
+      const uid = campos.get('uid').trim();
+      const igreja = campos.get('igreja');
+      const perfil = campos.get('perfil');
+      if (!uidValido(uid) || !igreja || !['admin', 'membro'].includes(perfil)) {
+        throw new Error('Confira o UID, a igreja e o perfil.');
+      }
+      await set(ref(db, `acessos/${uid}`), { igreja, perfil });
+    });
+
+    onAuthStateChanged(auth, async user => {
+      const tentativa = ++versaoLogin;
+      observarAcesso?.();
+      observarAcesso = null;
+      encerrarAcesso();
+      erroLogin.textContent = '';
+      if (!user) return;
+      erroLogin.textContent = 'Verificando acesso…';
+      function negarAcesso() {
+        encerrarAcesso();
+        signOut(auth).then(() => {
+          if (!auth.currentUser) erroLogin.textContent = 'Conta sem acesso a uma igreja. Procure o administrador.';
+        }).catch(() => { erroLogin.textContent = 'Não foi possível verificar o acesso.'; });
+      }
+      try {
+        const superAdmin = (await get(ref(db, `superAdmins/${user.uid}`))).val() === true;
+        if (tentativa !== versaoLogin) return;
+        if (superAdmin) {
+          sessao = { uid: user.uid, superAdmin: true };
+          abrirPainelSuper();
+          return;
+        }
+        observarAcesso = onValue(ref(db, `acessos/${user.uid}`), async snapshot => {
+          const versao = ++versaoAcesso;
+          if (tentativa !== versaoLogin) return;
+          encerrarAcesso();
+          const acesso = snapshot.val();
+          if (!acesso?.igreja || !['admin', 'membro'].includes(acesso.perfil)) {
+            negarAcesso();
+            return;
+          }
+          try {
+            const config = (await get(ref(db, `igrejas/${acesso.igreja}/config`))).val();
+            if (tentativa !== versaoLogin || versao !== versaoAcesso) return;
+            if (!config?.nome) return negarAcesso();
+            sessao = { ...acesso, uid: user.uid };
+            window.usuarioAtual = user;
+            window.isAdmin = acesso.perfil === 'admin';
+            window.nomeIgreja = config.nome;
+            if (acesso.igreja === "pinhos") document.getElementById("logo-igreja").src = "icm.jpg";
+            document.title = `Frequência de Cultos — ${config.nome}`;
+            document.querySelectorAll('[data-nome-igreja]').forEach(el => { el.textContent = config.nome; });
+            overlay.style.display = 'none';
+            bar.style.display = 'flex';
+            conteudoIgreja.hidden = false;
+            document.getElementById('user-info').textContent = `${window.isAdmin ? 'Administrador' : 'Membro'} · ${config.nome}`;
+            document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('admin-visible', window.isAdmin));
+            inputDataCulto.disabled = !window.isAdmin;
+            inputDataCulto.title = window.isAdmin ? '' : 'Membros registram apenas o culto do dia atual.';
+            if (!window.isAdmin) inputDataCulto.value = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+            renderizarListaMembrosCadastrados();
+            atualizarSelectMembrosFiltro();
+            carregarChamadaCulto();
+            if (window.isAdmin || !navigator.onLine) carregarDadosLocais();
+            iniciarSincronizacaoFirebase();
+            if (window.isAdmin) window.iniciarGrupoLouvorAdmin?.();
+            window.processarFilaSincronizacao();
+            alternarAba('painel');
+          } catch {
+            if (tentativa === versaoLogin && versao === versaoAcesso) negarAcesso();
+          }
+        }, () => { if (tentativa === versaoLogin) negarAcesso(); });
+      } catch {
+        if (tentativa === versaoLogin) negarAcesso();
       }
     });
 
@@ -1715,6 +1889,7 @@
   </script>
 
   <script>
+    window.nomeIgreja = 'Frequência ICM';
     const CATEGORIAS = ["Varões", "Senhoras", "Jovens", "Adolescentes", "Intermediários", "Crianças", "Bebês"];
     window.membrosCadastrados = {};
     window.registrosCultos = {};
@@ -1764,7 +1939,7 @@
 
     async function sairDoApp() {
       await window.firebaseSignOut(window.firebaseAuth);
-      alternarAba('painel');
+      location.reload();
     }
 
     /**
@@ -1830,6 +2005,7 @@
         return;
       }
 
+      const acesso = window.obterSessaoIgreja();
       const gravarOuEnfileirar = (destino, valorDestino, remover = false) => {
         // Histórico oficial é imutável para membro: gravações de chamada feitas por membro
         // são redirecionadas para a área pendente até um Admin consolidá-las.
@@ -1843,10 +2019,10 @@
             : window.dbSet(window.dbRef(window.db, destino), valorDestino);
           Promise.resolve(operacao).catch(() => {
             // O histórico/pendentes podem esperar pela internet; o espelho atual não.
-            if (!espelhoAtualEfemero) window.adicionarFilaSincronizacao(destino, remover ? 'REMOVE' : 'SET', valorDestino);
+            if (!espelhoAtualEfemero) window.adicionarFilaSincronizacao(destino, remover ? 'REMOVE' : 'SET', valorDestino, acesso);
           });
         } else if (!espelhoAtualEfemero) {
-          window.adicionarFilaSincronizacao(destino, remover ? 'REMOVE' : 'SET', valorDestino);
+          window.adicionarFilaSincronizacao(destino, remover ? 'REMOVE' : 'SET', valorDestino, acesso);
         }
       };
 
@@ -2004,6 +2180,7 @@
       url.searchParams.set('d', data);
       url.searchParams.set('tipo', tipo);
       url.searchParams.set('f', fraseId);
+      if (window.obterSessaoIgreja()?.igreja !== 'pinhos') url.searchParams.set('igreja', window.nomeIgreja);
       return url.toString();
     }
 
@@ -2024,7 +2201,7 @@
         const { data, fraseId, evento } = dadosConviteSelecionado();
         const link = montarLinkConvite();
         const frase = FRASES_CONVITE_CULTO[fraseId] || FRASES_CONVITE_CULTO['1'];
-        const texto = `🙏 *ICM Pinhos*\n\n${evento.nome} — ${formatarDataConvite(data)} às ${evento.hora}\n${frase}\n\n⏳ Acompanhe a contagem regressiva para o início do culto:\n${link}`;
+        const texto = `🙏 *${window.nomeIgreja}*\n\n${evento.nome} — ${formatarDataConvite(data)} às ${evento.hora}\n${frase}\n\n⏳ Acompanhe a contagem regressiva para o início do culto:\n${link}`;
         window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
       } catch (e) {
         alert(e.message || 'Não foi possível gerar o convite.');
@@ -3457,7 +3634,7 @@
       const folha = document.getElementById('gl-folha-mensal');
       if (!folha) return;
       const { nomeMes, datas, integrantes } = glDadosRelatorioMensal();
-      let html = `<div class="paper-title">GRUPO DE LOUVOR — RELATÓRIO MENSAL</div><p><strong>ICM Pinhos • ${escapeHTML(nomeMes)} • ${datas.length} chamada(s)</strong></p>`;
+      let html = `<div class="paper-title">GRUPO DE LOUVOR — RELATÓRIO MENSAL</div><p><strong>${escapeHTML(window.nomeIgreja)} • ${escapeHTML(nomeMes)} • ${datas.length} chamada(s)</strong></p>`;
       if (!datas.length) {
         folha.innerHTML = html + '<p>Nenhuma chamada salva neste mês.</p>';
         return;
@@ -3500,7 +3677,7 @@
     function glBaixarBackup() {
       if (!window.isAdmin) return;
       const backup = {
-        app: 'Louvor_Pinhos_integrado',
+        app: 'Frequencia_ICM_Louvor',
         versao: 3,
         geradoEm: new Date().toISOString(),
         membros_louvor: window.glIntegrantes || {},
@@ -3536,7 +3713,7 @@
       const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = `Frequencia_ICM_PINHOS_${mesAno}.csv`;
+      link.download = `Frequencia_${window.obterSessaoIgreja()?.igreja}_${mesAno}.csv`;
       link.click();
     }
 
@@ -3554,7 +3731,7 @@
         canvas.toBlob(blob => {
           const file = new File([blob], `${nomeArquivoPrefix}_${new Date().toISOString().split('T')[0]}.png`, { type: 'image/png' });
           if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-            navigator.share({ files: [file], title: 'Frequência ICM Pinhos', text: 'Segue o relatório de frequência.' }).catch(() => {});
+            navigator.share({ files: [file], title: window.nomeIgreja, text: 'Segue o relatório de frequência.' }).catch(() => {});
           } else {
             const link = document.createElement('a');
             link.download = file.name;
@@ -3601,7 +3778,7 @@
         const file = new File([blob], `${nomeArquivoPrefix}_${new Date().toISOString().split('T')[0]}.pdf`, { type: 'application/pdf' });
 
         if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], title: 'Relatório em PDF - ICM Pinhos', text: 'Segue o relatório de frequência em PDF.' }).catch(() => {});
+          navigator.share({ files: [file], title: `Relatório em PDF — ${window.nomeIgreja}`, text: 'Segue o relatório de frequência em PDF.' }).catch(() => {});
         } else {
           pdf.save(file.name);
           alert("PDF gerado e baixado!");
@@ -3641,7 +3818,7 @@
       if (visitantesLista.length > 0) resumoCategorias += `• *Visitantes:* ${visitantesLista.length} presente(s)\n`;
       const totalPresentes = totalP + visitantesLista.length;
 
-      let msg = `*⛪ FREQUÊNCIA DE CULTO — ICM PINHOS*\n`;
+      let msg = `*⛪ FREQUÊNCIA DE CULTO — ${window.nomeIgreja}*\n`;
       msg += `📅 *Data:* ${dataBr} | *Culto:* ${tipo}\n\n`;
       msg += `🎤 *Louvor:* ${eventoInfo.louvor || '—'}\n`;
       msg += `📖 *Palavra:* ${eventoInfo.palavra || '—'}\n`;
@@ -3679,7 +3856,7 @@
         });
         const ranking = Object.keys(contagemGrupos).map(grp => ({ nome: grp, total: contagemGrupos[grp] })).sort((a,b) => b.total - a.total);
 
-        let msg = `*🏆 ASSIDUIDADE POR GRUPOS — ICM PINHOS*\n`;
+        let msg = `*🏆 ASSIDUIDADE POR GRUPOS — ${window.nomeIgreja}*\n`;
         msg += `📅 *Período:* ${mesNomeExtenso}\n\n`;
         msg += `🥇 *1º Lugar:* ${ranking[0].nome} (${ranking[0].total} presenças)\n`;
         msg += `🥈 *2º Lugar:* ${ranking[1].nome} (${ranking[1].total} presenças)\n`;
@@ -3694,7 +3871,7 @@
         const chavesMembros = Object.keys(window.membrosCadastrados);
         chavesMembros.sort((a,b) => window.membrosCadastrados[a].nome.localeCompare(window.membrosCadastrados[b].nome));
 
-        let msg = `*👥 RELATÓRIO MENSAL — ICM PINHOS*\n`;
+        let msg = `*👥 RELATÓRIO MENSAL — ${window.nomeIgreja}*\n`;
         msg += `📅 *Período:* ${mesNomeExtenso} | Cultos: ${totalCultos}\n\n`;
 
         chavesMembros.forEach(id => {
@@ -3721,7 +3898,7 @@
         let porc = total > 0 ? ((presencas / total) * 100).toFixed(0) : 0;
 
         let msg = `*👤 RELATÓRIO INDIVIDUAL DE FREQUÊNCIA*\n`;
-        msg += `⛪ *ICM PINHOS*\n\n`;
+        msg += `⛪ *${window.nomeIgreja}*\n\n`;
         msg += `👤 *Membro:* ${membroObj.nome}\n`;
         msg += `🏷️ *Classe:* ${membroObj.categoria} (${membroObj.grupo || 'Grupo 1'})\n`;
         msg += `📅 *Período:* ${mesNomeExtenso}\n\n`;
@@ -3751,7 +3928,7 @@
 
       let media = totalCultos > 0 ? (somaGeral / totalCultos).toFixed(1) : 0;
 
-      let msg = `*📊 RELATÓRIO MENSAL — ICM PINHOS*\n`;
+      let msg = `*📊 RELATÓRIO MENSAL — ${window.nomeIgreja}*\n`;
       msg += `📅 *Período:* ${mesNomeExtenso}\n`;
       msg += `📋 *Tipo:* ${tipoRelatorio === 'EBD' ? 'Escola Bíblica (EBD)' : 'Cultos Diários (Dom a Qui)'}\n\n`;
       msg += `🔢 *Total de Cultos Realizados:* ${totalCultos}\n`;
@@ -3866,8 +4043,8 @@
           if (registro) {
             await registro.showNotification(titulo, {
               body: corpo,
-              icon: 'icm.jpg',
-              badge: 'icm.jpg',
+              icon: document.getElementById('logo-igreja').src,
+              badge: 'frequencia-icon.png',
               tag,
               renotify: false,
               vibrate: [180, 80, 180]
@@ -3875,7 +4052,7 @@
             return true;
           }
         }
-        new Notification(titulo, { body: corpo, icon: 'icm.jpg', tag });
+        new Notification(titulo, { body: corpo, icon: document.getElementById('logo-igreja').src, tag });
         return true;
       } catch (_) {
         return false;
@@ -3884,7 +4061,9 @@
 
     async function notificarUmaVez(evento, tipo, titulo, corpo) {
       if (!notificacoesAtivas()) return;
-      const chave = `icm_alerta_${evento.iso}_${evento.hora.replace(':', '')}_${tipo}`;
+      const acesso = window.obterSessaoIgreja?.();
+      if (!acesso?.igreja) return;
+      const chave = `icm_alerta_${acesso.uid}_${acesso.igreja}_${evento.iso}_${evento.hora.replace(':', '')}_${tipo}`;
       if (localStorage.getItem(chave) === '1') return;
       const mostrou = await mostrarNotificacao(titulo, corpo, chave);
       if (mostrou) localStorage.setItem(chave, '1');
