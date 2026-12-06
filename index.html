@@ -664,6 +664,8 @@
     padding: 25px !important;
   }
 
+  #gl-folha-mensal.rendering-mode { width:440px !important; }
+
   body.dark-mode ::-webkit-scrollbar { width: 8px; height: 8px; }
   body.dark-mode ::-webkit-scrollbar-track { background: #151b21; }
   body.dark-mode ::-webkit-scrollbar-thumb { background: #3a4652; border-radius: 10px; }
@@ -710,11 +712,14 @@
   .gl-call-name { display:block; font-size:.84rem; font-weight:900; color:var(--text-main); overflow-wrap:anywhere; }
   .gl-call-detail { display:block; margin-top:2px; font-size:.68rem; color:var(--text-secondary); }
   .gl-call-actions { display:flex; align-items:center; gap:4px; flex:0 0 auto; }
-  .gl-status-btn { width:34px; height:32px; border-radius:8px; border:1px solid var(--border-color); background:var(--card-bg); color:var(--text-main); font-weight:900; cursor:pointer; }
+  .gl-status-btn { padding:0 8px; height:32px; border-radius:8px; border:1px solid var(--border-color); background:var(--card-bg); color:var(--text-main); font-weight:900; cursor:pointer; }
   .gl-status-btn.present.active { background:var(--success-bg); color:var(--success-text); border-color:var(--success-border); }
-  .gl-status-btn.late.active { background:var(--warning-bg); color:var(--warning-text); border-color:var(--warning-border); }
   .gl-status-btn.absent.active { background:var(--danger-bg); color:var(--danger-text); border-color:var(--danger-border); }
-  .gl-status-btn.note { width:38px; }
+  .gl-atraso { display:inline-flex; align-items:center; gap:4px; font-size:.85rem; }
+  .gl-call-actions { flex-wrap:wrap; }
+  .gl-report-member { padding:10px 0; border-top:1px solid #b8c0ca; overflow-wrap:anywhere; }
+  .gl-report-member h4 { margin:0 0 4px; font-size:1rem; }
+  .gl-report-member p { margin:0 0 4px; }
   .gl-save-btn { margin-top:12px; }
   .gl-message { min-height:20px; margin-top:7px; text-align:center; font-size:.76rem; font-weight:800; color:var(--primary); }
   .gl-add-member { display:grid; grid-template-columns:1fr 150px; gap:8px; margin-bottom:8px; }
@@ -1179,7 +1184,7 @@
         <div class="gl-section-head">
           <div>
             <h3>📝 Chamada do GL</h3>
-            <p>Marque cada integrante como presente, atrasado ou ausente.</p>
+            <p>Marque Presente ou Ausente. Se chegou depois, marque também Atrasado.</p>
           </div>
           <div class="gl-date-box">
             <label for="gl-data">Data</label>
@@ -1236,16 +1241,24 @@
         <div id="gl-resumo-historico" class="gl-history-summary"></div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin:12px 0;">
           <button type="button" class="btn-main btn-img" onclick="glEnviarRelatorioMensalImagem()">📸 Compartilhar imagem no WhatsApp</button>
-          <button type="button" class="btn-main btn-pdf" onclick="glEnviarRelatorioMensalPDF()">📄 Enviar relatório mensal em PDF</button>
+          <label>Formato do relatório
+            <select id="gl-formato-relatorio" onchange="glRenderRelatorioMensal()">
+              <option value="completo">Completo</option>
+              <option value="resumido">Resumido</option>
+            </select>
+          </label>
+          <button type="button" class="btn-main btn-pdf" onclick="glEnviarRelatorioMensalPDF()">📄 Compartilhar PDF</button>
+          <button type="button" class="btn-main" onclick="glEnviarRelatorioMensalWhatsApp()">WhatsApp (texto)</button>
+          <button type="button" class="btn-main" onclick="glCopiarRelatorioMensal()">Copiar texto</button>
         </div>
         <div id="gl-folha-mensal" class="paper-sheet" style="margin:16px 0;"></div>
         <div class="table-responsive">
           <table class="report-table gl-history-table">
             <thead>
-              <tr><th>Data</th><th>Presentes</th><th>Atrasados</th><th>Ausentes</th><th>Justificados</th><th></th></tr>
+              <tr><th>Data</th><th>Presentes</th><th>Ausentes</th><th></th></tr>
             </thead>
             <tbody id="gl-historico-body">
-              <tr><td colspan="6" style="text-align:center;">Carregando histórico...</td></tr>
+              <tr><td colspan="4" style="text-align:center;">Carregando histórico...</td></tr>
             </tbody>
           </table>
         </div>
@@ -3382,11 +3395,8 @@
 
       box.innerHTML = itens.map(item => {
         const id = idSeguroParaHTML(item.id);
-        const precisaNota = item.status === 'atrasado' || item.status === 'ausente';
-        let detalhe = item.cadastrado ? '' : '<span class="gl-call-detail">Registro histórico • fora do cadastro atual</span>';
-        if (precisaNota && (item.justificado === 'sim' || item.motivo)) {
-          detalhe += `<span class="gl-call-detail">${item.justificado === 'sim' ? '✓ Justificado' : 'Não justificado'}${item.motivo ? ' • ' + escapeHTML(item.motivo) : ''}</span>`;
-        }
+        const presente = glEstaPresente(item);
+        const detalhe = item.cadastrado ? '' : '<span class="gl-call-detail">Registro histórico • fora do cadastro atual</span>';
         return `
           <div class="gl-call-item ${item.status ? '' : 'unmarked'}">
             <div class="gl-call-info">
@@ -3394,10 +3404,9 @@
               ${detalhe}
             </div>
             <div class="gl-call-actions">
-              <button type="button" class="gl-status-btn present ${item.status === 'presente' ? 'active' : ''}" onclick="glMarcar(decodeURIComponent('${id}'),'presente')" title="Presente">✓</button>
-              <button type="button" class="gl-status-btn late ${item.status === 'atrasado' ? 'active' : ''}" onclick="glMarcar(decodeURIComponent('${id}'),'atrasado')" title="Atrasado">A</button>
-              <button type="button" class="gl-status-btn absent ${item.status === 'ausente' ? 'active' : ''}" onclick="glMarcar(decodeURIComponent('${id}'),'ausente')" title="Ausente">F</button>
-              ${precisaNota ? `<button type="button" class="gl-status-btn note" onclick="glEditarJustificativa(decodeURIComponent('${id}'))" title="Justificativa">📝</button>` : ''}
+              <button type="button" class="gl-status-btn present ${presente ? 'active' : ''}" aria-pressed="${presente}" onclick="glMarcar(decodeURIComponent('${id}'),'presente')">Presente</button>
+              <button type="button" class="gl-status-btn absent ${item.status === 'ausente' ? 'active' : ''}" aria-pressed="${item.status === 'ausente'}" onclick="glMarcar(decodeURIComponent('${id}'),'ausente')">Ausente</button>
+              <label class="gl-atraso"><input type="checkbox" ${presente ? '' : 'disabled'} ${item.status === 'atrasado' ? 'checked' : ''} onchange="glMarcarAtraso(decodeURIComponent('${id}'), this.checked)"> Atrasado</label>
             </div>
           </div>`;
       }).join('');
@@ -3410,7 +3419,8 @@
       if (!window.isAdmin) return;
       const item = glRascunho[id];
       if (!item) return;
-      item.status = item.status === status ? '' : status;
+      const atual = glEstaPresente(item) ? 'presente' : item.status;
+      item.status = atual === status ? '' : status;
       if (!item.status || item.status === 'presente') {
         item.justificado = 'nao';
         item.motivo = '';
@@ -3418,13 +3428,15 @@
       glRenderChamada();
     }
 
-    function glEditarJustificativa(id) {
+    function glEstaPresente(item) {
+      return item?.status === 'presente' || item?.status === 'atrasado';
+    }
+
+    function glMarcarAtraso(id, atrasado) {
       if (!window.isAdmin) return;
       const item = glRascunho[id];
-      if (!item || (item.status !== 'atrasado' && item.status !== 'ausente')) return;
-      item.justificado = confirm(`${item.nome}: ${item.status === 'atrasado' ? 'o atraso' : 'a falta'} foi justificado?`) ? 'sim' : 'nao';
-      const motivo = prompt('Motivo (opcional):', item.motivo || '');
-      if (motivo !== null) item.motivo = motivo.trim();
+      if (!glEstaPresente(item)) return;
+      item.status = atrasado ? 'atrasado' : 'presente';
       glRenderChamada();
     }
 
@@ -3584,25 +3596,21 @@
       const mes = document.getElementById('gl-mes')?.value || glHojeISO().slice(0, 7);
       const datas = Object.keys(window.glRegistros || {}).filter(data => data.startsWith(mes)).sort().reverse();
       let somaPresentes = 0;
-      let somaAtrasados = 0;
       let somaAusentes = 0;
 
       const linhas = datas.map(data => {
         const registros = Object.values(window.glRegistros[data] || {});
-        const presentes = registros.filter(item => item?.status === 'presente').length;
-        const atrasados = registros.filter(item => item?.status === 'atrasado').length;
+        const presentes = registros.filter(glEstaPresente).length;
         const ausentes = registros.filter(item => item?.status === 'ausente').length;
-        const justificados = registros.filter(item => (item?.status === 'atrasado' || item?.status === 'ausente') && item?.justificado === 'sim').length;
         somaPresentes += presentes;
-        somaAtrasados += atrasados;
         somaAusentes += ausentes;
-        return `<tr><td>${glFormatarData(data)}</td><td>${presentes}</td><td>${atrasados}</td><td>${ausentes}</td><td>${justificados}</td><td><button type="button" class="btn-small-sec" onclick="glAbrirDataHistorico('${data}')">Abrir</button></td></tr>`;
+        return `<tr><td>${glFormatarData(data)}</td><td>${presentes}</td><td>${ausentes}</td><td><button type="button" class="btn-small-sec" onclick="glAbrirDataHistorico('${data}')">Abrir</button></td></tr>`;
       });
 
-      body.innerHTML = linhas.length ? linhas.join('') : '<tr><td colspan="6" style="text-align:center; color:#888;">Nenhuma chamada salva neste mês.</td></tr>';
+      body.innerHTML = linhas.length ? linhas.join('') : '<tr><td colspan="4" style="text-align:center; color:#888;">Nenhuma chamada salva neste mês.</td></tr>';
       resumo.innerHTML = `
         <div class="gl-history-card"><strong>${datas.length}</strong><span>Chamadas</span></div>
-        <div class="gl-history-card"><strong>${somaPresentes + somaAtrasados}</strong><span>Participações</span></div>
+        <div class="gl-history-card"><strong>${somaPresentes}</strong><span>Participações</span></div>
         <div class="gl-history-card"><strong>${somaAusentes}</strong><span>Ausências</span></div>`;
       glAtualizarKpis();
       glRenderRelatorioMensal();
@@ -3618,51 +3626,156 @@
       const integrantes = [...nomes].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
       const nomeMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
         .format(new Date(`${mes}-01T12:00:00Z`));
-      return { mes, nomeMes, datas, integrantes };
+      const resumido = document.getElementById('gl-formato-relatorio')?.value === 'resumido';
+      const membros = integrantes.map(([id, nome]) => {
+        const itens = datas.map(data => ({
+          data,
+          item: window.glRegistros[data]?.[id]
+        }));
+        const presentes = itens.filter(({ item }) => glEstaPresente(item)).length;
+        const ausentes = itens.filter(({ item }) => item?.status === 'ausente').length;
+        return {
+          nome,
+          totais: `Presentes: ${presentes} • Ausentes: ${ausentes}`,
+          detalhes: itens.map(({ data, item }) => `${glFormatarData(data)}: ${glStatusRelatorio(item)}`)
+        };
+      });
+      const titulo = `Grupo de Louvor — Relatório ${resumido ? 'resumido' : 'mensal completo'}`;
+      const subtitulo = `${window.nomeIgreja} • ${nomeMes} • ${datas.length} chamada(s)`;
+      return { mes, titulo, subtitulo, datas, membros, resumido };
     }
 
     function glStatusRelatorio(item) {
-      if (!item?.status) return '—';
-      const legenda = { presente: 'Presente', atrasado: 'Atrasado', ausente: 'Ausente' };
-      const status = legenda[item.status] || item.status;
-      if (item.status === 'presente') return status;
-      const justificativa = item.justificado === 'sim' ? 'justificado' : 'não justificado';
-      return `${status} (${justificativa}${item.motivo ? `: ${item.motivo}` : ''})`;
+      if (item?.status === 'atrasado') return 'Presente (atrasado)';
+      if (glEstaPresente(item)) return 'Presente';
+      if (item?.status === 'ausente') return 'Ausente';
+      return 'Sem registro';
     }
 
     function glRenderRelatorioMensal() {
       const folha = document.getElementById('gl-folha-mensal');
       if (!folha) return;
-      const { nomeMes, datas, integrantes } = glDadosRelatorioMensal();
-      let html = `<div class="paper-title">GRUPO DE LOUVOR — RELATÓRIO MENSAL</div><p><strong>${escapeHTML(window.nomeIgreja)} • ${escapeHTML(nomeMes)} • ${datas.length} chamada(s)</strong></p>`;
+      const { titulo, subtitulo, datas, membros, resumido } = glDadosRelatorioMensal();
+      const cabecalho = `<div class="paper-title">${escapeHTML(titulo)}</div><p>${escapeHTML(subtitulo)}</p>`;
       if (!datas.length) {
-        folha.innerHTML = html + '<p>Nenhuma chamada salva neste mês.</p>';
+        folha.innerHTML = cabecalho + '<p>Nenhuma chamada salva neste mês.</p>';
         return;
       }
-      html += '<div class="table-responsive"><table class="report-table"><thead><tr><th>Integrante</th><th>Presentes</th><th>Atrasos</th><th>Faltas</th><th>Por data</th></tr></thead><tbody>';
-      integrantes.forEach(([id, nome]) => {
-        const itens = datas.map(data => ({ data, item: window.glRegistros[data]?.[id] }));
-        const total = status => itens.filter(({ item }) => item?.status === status).length;
-        const detalhes = itens.map(({ data, item }) => `<div><strong>${glFormatarData(data)}:</strong> ${escapeHTML(glStatusRelatorio(item))}</div>`).join('');
-        html += `<tr><td>${escapeHTML(nome)}</td><td>${total('presente')}</td><td>${total('atrasado')}</td><td>${total('ausente')}</td><td>${detalhes}</td></tr>`;
-      });
-      folha.innerHTML = html + '</tbody></table></div>';
+      folha.innerHTML = cabecalho + membros.map(({ nome, totais, detalhes }) => `
+        <section class="gl-report-member">
+          <h4>${escapeHTML(nome)}</h4>
+          ${resumido ? '' : `<p>${escapeHTML(totais)}</p>`}
+          ${detalhes.map(linha => `<div>${escapeHTML(linha)}</div>`).join('')}
+        </section>`).join('');
+    }
+
+    function glTextoRelatorioMensal({ titulo, subtitulo, membros, resumido }) {
+      const blocos = membros.map(({ nome, totais, detalhes }) =>
+        [`*${nome}*`, ...(resumido ? [] : [totais]), ...detalhes].join('\n'));
+      return [`*${titulo}*`, subtitulo, '', blocos.join('\n\n')].join('\n');
+    }
+
+    function glEnviarRelatorioMensalWhatsApp() {
+      if (!window.isAdmin) return;
+      const dados = glDadosRelatorioMensal();
+      if (!dados.datas.length) return alert('Nenhuma chamada salva neste mês.');
+      window.open(`https://wa.me/?text=${encodeURIComponent(glTextoRelatorioMensal(dados))}`, '_blank', 'noopener');
+    }
+
+    async function glCopiarRelatorioMensal() {
+      if (!window.isAdmin) return;
+      const dados = glDadosRelatorioMensal();
+      if (!dados.datas.length) return alert('Nenhuma chamada salva neste mês.');
+      const texto = glTextoRelatorioMensal(dados);
+      try {
+        await navigator.clipboard.writeText(texto);
+        alert('Relatório copiado. Cole o texto no WhatsApp.');
+      } catch {
+        alert('Não foi possível copiar o texto. Use o botão WhatsApp (texto).');
+      }
     }
 
     function glEnviarRelatorioMensalImagem() {
       if (!window.isAdmin) return;
-      const { mes, datas } = glDadosRelatorioMensal();
+      const { mes, datas, resumido } = glDadosRelatorioMensal();
       if (!datas.length) return alert('Nenhuma chamada salva neste mês.');
       glRenderRelatorioMensal();
-      gerarECompartilharImagem('gl-folha-mensal', `Grupo_de_Louvor_${mes}`);
+      gerarECompartilharImagem('gl-folha-mensal', `Grupo_de_Louvor_${mes}_${resumido ? 'resumido' : 'completo'}`);
+    }
+
+    function glMontarPDF({ titulo, subtitulo, membros, resumido }) {
+      const pdf = new window.jspdf.jsPDF('p', 'mm', 'a5');
+      const margem = 10;
+      const largura = pdf.internal.pageSize.getWidth() - margem * 2;
+      const limite = pdf.internal.pageSize.getHeight() - 13;
+      const alturaLinha = 5.5;
+      let y;
+      let inicioConteudo;
+
+      function cabecalho() {
+        y = margem + 4;
+        escrever(titulo, 15, 'bold');
+        escrever(subtitulo, 10);
+        y += 3;
+        inicioConteudo = y;
+      }
+
+      function escrever(texto, tamanho, estilo = 'normal') {
+        pdf.setFont('helvetica', estilo);
+        pdf.setFontSize(tamanho);
+        const linhas = pdf.splitTextToSize(texto, largura);
+        for (const linha of linhas) {
+          if (y > limite) {
+            pdf.addPage();
+            cabecalho();
+            pdf.setFont('helvetica', estilo);
+            pdf.setFontSize(tamanho);
+          }
+          pdf.text(linha, margem, y);
+          y += alturaLinha;
+        }
+      }
+
+      cabecalho();
+      for (const { nome, totais, detalhes } of membros) {
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(13);
+        const linhasNome = pdf.splitTextToSize(nome, largura).length;
+        const linhas = linhasNome + detalhes.length + (resumido ? 0 : 1);
+        if (y + (linhas - 1) * alturaLinha > limite && y > inicioConteudo) {
+          pdf.addPage();
+          cabecalho();
+        }
+        escrever(nome, 13, 'bold');
+        if (!resumido) escrever(totais, 11);
+        detalhes.forEach(linha => escrever(linha, 12));
+        y += 4;
+      }
+
+      const paginas = pdf.getNumberOfPages();
+      for (let pagina = 1; pagina <= paginas; pagina++) {
+        pdf.setPage(pagina);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(9);
+        pdf.text(`${pagina} / ${paginas}`, margem, limite + 7);
+      }
+      return pdf;
     }
 
     function glEnviarRelatorioMensalPDF() {
       if (!window.isAdmin) return;
-      const { mes, datas } = glDadosRelatorioMensal();
-      if (!datas.length) return alert('Nenhuma chamada salva neste mês.');
-      glRenderRelatorioMensal();
-      gerarECompartilharPDF('gl-folha-mensal', `Grupo_de_Louvor_${mes}`);
+      const dados = glDadosRelatorioMensal();
+      if (!dados.datas.length) return alert('Nenhuma chamada salva neste mês.');
+      const pdf = glMontarPDF(dados);
+      const nome = `Grupo_de_Louvor_${dados.mes}_${dados.resumido ? 'resumido' : 'completo'}.pdf`;
+      const file = new File([pdf.output('blob')], nome, { type: 'application/pdf' });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        navigator.share({ files: [file], title: dados.titulo }).catch(erro => {
+          if (erro.name !== 'AbortError') pdf.save(nome);
+        });
+      } else {
+        pdf.save(nome);
+      }
     }
 
     function glAbrirDataHistorico(data) {
